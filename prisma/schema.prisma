@@ -1,0 +1,140 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  name              String?
+  email             String    @unique
+  emailVerified     DateTime?
+  image             String?
+  passwordHash      String?
+  instagramUsername String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+  sites    Site[]
+}
+
+// ── Generated sites ─────────────────────────────────────
+
+enum SiteStatus {
+  DRAFT
+  GENERATING
+  READY
+  FAILED
+}
+
+model Site {
+  id              String     @id @default(cuid())
+  slug            String     @unique
+  ownerId         String
+  instagramHandle String
+  title           String
+  tagline         String?
+  themeKey        String     @default("noir")
+  status          SiteStatus @default(DRAFT)
+  // Structured site content — see types/site.ts SiteContent
+  content         Json
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  assets      Asset[]
+  generations Generation[]
+
+  @@index([ownerId])
+}
+
+enum AssetKind {
+  AVATAR
+  COVER
+  GALLERY
+  POST
+}
+
+model Asset {
+  id        String    @id @default(cuid())
+  siteId    String
+  kind      AssetKind
+  url       String    @db.Text
+  width     Int?
+  height    Int?
+  alt       String?
+  caption   String?   @db.Text
+  position  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+enum GenerationStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model Generation {
+  id          String           @id @default(cuid())
+  siteId      String
+  status      GenerationStatus @default(PENDING)
+  source      String           @default("mock") // "rapidapi" | "graph" | "mock"
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  errorMessage String?         @db.Text
+  createdAt   DateTime         @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+// ── Auth.js v5 required tables ──────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

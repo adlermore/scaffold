@@ -1,0 +1,98 @@
+{
+  "common": {
+    "appName": "My App",
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back"
+  },
+  "nav": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "settings": "Settings",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "register": "Register"
+    },
+    "register": {
+      "title": "Create an account",
+      "name": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "login": "Sign in"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back, {name}!",
+    "sidebar": {
+      "sites": "Sites",
+      "newSite": "New site",
+      "settings": "Settings",
+      "hint": "Generate a site from any public Instagram handle."
+    },
+    "topbar": {
+      "signOut": "Sign out"
+    },
+    "sites": {
+      "title": "Your sites",
+      "subtitle": "{count, plural, one {# site} other {# sites}} generated",
+      "new": "New site",
+      "emptyTitle": "Generate your first site",
+      "emptyBody": "Paste an Instagram handle and we'll build a polished, ready-to-share site in seconds.",
+      "createFirst": "Create your first site"
+    },
+    "newSite": {
+      "title": "Generate a new site",
+      "subtitle": "Paste an Instagram handle. We'll pull profile and recent posts, then assemble a complete site you can preview right away.",
+      "handleLabel": "Instagram handle",
+      "handleHint": "Lowercase letters, numbers, dots and underscores. No @ needed.",
+      "submit": "Generate site",
+      "generating": "Generating…",
+      "generatingHint": "This usually takes a few seconds. Hang tight.",
+      "back": "Back to dashboard",
+      "tipLabel": "Tip",
+      "tipBody": "If the handle is private or doesn't exist, generation will fail. Try a public account."
+    },
+    "site": {
+      "back": "Back to dashboard",
+      "view": "View site",
+      "updated": "Updated {date}",
+      "failedTitle": "Generation failed",
+      "sectionsTitle": "Sections",
+      "sectionsSubtitle": "{count, plural, one {# section} other {# sections}} in this site.",
+      "assetsTitle": "Assets",
+      "assetsSubtitle": "{count, plural, one {# image} other {# images}} pulled from Instagram.",
+      "actions": {
+        "regenerate": "Regenerate",
+        "delete": "Delete",
+        "deleteConfirm": "Delete this site? This cannot be undone."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Manage your account.",
+      "accountTitle": "Account",
+      "name": "Name",
+      "email": "Email",
+      "comingSoon": "More settings coming soon."
+    }
+  },
+  "errors": {
+    "notFound": "Page not found",
+    "unauthorized": "You must be signed in to view this page"
+  }
+}
