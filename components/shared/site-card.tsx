@@ -1,8 +1,10 @@
 import { Link } from "@/lib/i18n/navigation";
-import { ExternalLink, MoreHorizontal } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DeleteSiteButton } from "@/components/shared/delete-site-button";
 
 interface SiteCardProps {
+  id: string;
   slug: string;
   title: string;
   tagline: string | null;
@@ -19,6 +21,7 @@ const STATUS_STYLES: Record<SiteCardProps["status"], string> = {
 };
 
 export function SiteCard({
+  id,
   slug,
   title,
   tagline,
@@ -40,14 +43,17 @@ export function SiteCard({
             @{instagramHandle}
           </p>
         </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
-            STATUS_STYLES[status],
-          )}
-        >
-          {status.toLowerCase()}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+              STATUS_STYLES[status],
+            )}
+          >
+            {status.toLowerCase()}
+          </span>
+          <DeleteSiteButton siteId={id} siteTitle={title} />
+        </div>
       </div>
 
       {tagline && (

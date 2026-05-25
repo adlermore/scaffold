@@ -61,6 +61,7 @@ export default async function DashboardPage() {
         {sites.map((site) => (
           <SiteCard
             key={site.id}
+            id={site.id}
             slug={site.slug}
             title={site.title}
             tagline={site.tagline}

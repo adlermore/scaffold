@@ -20,9 +20,10 @@ export async function fetchInstagramProfile(handle: string): Promise<InstagramPr
   return buildMockProfile(handle);
 }
 
-// ─── RapidAPI adapter ───────────────────────────────────
-// Designed for a generic "instagram-scraper" RapidAPI host. The exact response
-// shape varies by provider, so we narrow defensively and fall back per-field.
+// ─── RapidAPI adapter (instagram-best-experience) ───────
+// Two sequential calls: /profile gives the numeric pk needed for /feed.
+// permalink is null in this API — post URLs are built from `code`.
+// caption is an object {text: string}, not a bare string.
 async function fetchViaRapidApi(
   handle: string,
   key: string,
@@ -37,58 +38,61 @@ async function fetchViaRapidApi(
     timeout: 15_000,
   });
 
-  // Two-call shape that most providers expose; either may 404 — we degrade.
-  const [profileRes, postsRes] = await Promise.allSettled([
-    client.get("/v1/info", { params: { username_or_id_or_url: handle } }),
-    client.get("/v1/posts", { params: { username_or_id_or_url: handle, count: 12 } }),
-  ]);
+  // Call 1: profile — must succeed (throws on failure, caller marks generation FAILED)
+  const profileRes = await client.get("/profile", { params: { username: handle } });
+  const prof = profileRes.data as Record<string, unknown>;
 
-  const profileData =
-    profileRes.status === "fulfilled" ? (profileRes.value.data?.data ?? profileRes.value.data) : {};
+  const userId = prof.pk ?? prof.pk_id;
 
-  const postsRaw: unknown[] =
-    postsRes.status === "fulfilled"
-      ? (postsRes.value.data?.data?.items ?? postsRes.value.data?.items ?? [])
-      : [];
+  // Call 2: feed by numeric user_id — non-fatal if it fails
+  let rawItems: Record<string, unknown>[] = [];
+  try {
+    const feedRes = await client.get("/feed", { params: { user_id: userId } });
+    rawItems = ((feedRes.data as Record<string, unknown>).items as Record<string, unknown>[]) ?? [];
+  } catch {
+    // Return profile without posts rather than failing the whole generation
+  }
 
-  const posts: InstagramPost[] = postsRaw.slice(0, 12).map((raw, i) => {
-    const p = raw as Record<string, unknown>;
+  const posts: InstagramPost[] = rawItems.slice(0, 12).map((item, i) => {
+    const code = typeof item.code === "string" ? item.code : "";
+
+    // image_versions2.candidates[0].url is present on all media types (photo, video, carousel)
+    const img = item.image_versions2 as { candidates?: { url?: string }[] } | undefined;
+    const carouselImg = (
+      item.carousel_media as { image_versions2?: { candidates?: { url?: string }[] } }[] | undefined
+    )?.[0]?.image_versions2;
+    const imageUrl =
+      img?.candidates?.[0]?.url ??
+      carouselImg?.candidates?.[0]?.url ??
+      "";
+
     return {
-      id: String(p.id ?? p.pk ?? p.shortcode ?? `post-${i}`),
-      url: String(p.permalink ?? p.url ?? `https://instagram.com/${handle}/`),
-      imageUrl: String(
-        p.display_url ?? p.thumbnail_url ?? p.image_versions2 ?? "",
-      ),
-      caption:
-        typeof p.caption === "string"
-          ? p.caption
-          : typeof (p.caption as Record<string, unknown>)?.text === "string"
-            ? ((p.caption as Record<string, unknown>).text as string)
-            : null,
-      takenAt: typeof p.taken_at === "number"
-        ? new Date(p.taken_at * 1000).toISOString()
-        : (typeof p.timestamp === "string" ? p.timestamp : new Date().toISOString()),
-      likeCount: typeof p.like_count === "number" ? p.like_count : null,
-      commentCount: typeof p.comment_count === "number" ? p.comment_count : null,
-      isVideo: Boolean(p.is_video ?? p.media_type === 2),
+      id: String(item.id ?? item.pk ?? `post-${i}`),
+      url: code ? `https://www.instagram.com/p/${code}/` : `https://instagram.com/${handle}/`,
+      imageUrl,
+      caption: (item.caption as { text?: string } | null | undefined)?.text ?? null,
+      takenAt: typeof item.taken_at === "number"
+        ? new Date(item.taken_at * 1000).toISOString()
+        : new Date().toISOString(),
+      likeCount: typeof item.like_count === "number" ? item.like_count : null,
+      commentCount: typeof item.comment_count === "number" ? item.comment_count : null,
+      isVideo: item.media_type === 2,
     };
   });
 
+  // hd_profile_pic_url_info.url is the full-res avatar; fall back to standard
+  const hdInfo = prof.hd_profile_pic_url_info as { url?: string } | undefined;
+
   return {
     handle,
-    fullName: typeof profileData?.full_name === "string" ? profileData.full_name : null,
-    bio: typeof profileData?.biography === "string" ? profileData.biography : null,
-    avatarUrl:
-      typeof profileData?.profile_pic_url_hd === "string"
-        ? profileData.profile_pic_url_hd
-        : typeof profileData?.profile_pic_url === "string"
-          ? profileData.profile_pic_url
-          : null,
-    followerCount: typeof profileData?.follower_count === "number" ? profileData.follower_count : null,
-    followingCount: typeof profileData?.following_count === "number" ? profileData.following_count : null,
-    postCount: typeof profileData?.media_count === "number" ? profileData.media_count : null,
-    isVerified: Boolean(profileData?.is_verified),
-    externalUrl: typeof profileData?.external_url === "string" ? profileData.external_url : null,
+    fullName: typeof prof.full_name === "string" ? prof.full_name : null,
+    bio: typeof prof.biography === "string" ? prof.biography : null,
+    avatarUrl: hdInfo?.url ?? (typeof prof.profile_pic_url === "string" ? prof.profile_pic_url : null),
+    followerCount: typeof prof.follower_count === "number" ? prof.follower_count : null,
+    followingCount: typeof prof.following_count === "number" ? prof.following_count : null,
+    postCount: typeof prof.media_count === "number" ? prof.media_count : null,
+    isVerified: Boolean(prof.is_verified),
+    externalUrl: typeof prof.external_url === "string" ? prof.external_url : null,
     posts,
   };
 }
